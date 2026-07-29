@@ -935,6 +935,20 @@ TELEGRAM_RICH_MESSAGES_HINT = (
 )
 
 # ---------------------------------------------------------------------------
+# Voice-mode guidance — injected into the volatile tier when the agent's
+# output will be read aloud by TTS.  Tells the model to write for a listener,
+# not a reader, and to avoid markdown constructs that TTS reads literally.
+# ---------------------------------------------------------------------------
+
+VOICE_MODE_GUIDANCE = (
+    "You are responding in voice mode — your output will be read aloud by "
+    "text-to-speech. Write conversationally: short sentences, natural flow, "
+    "no markdown tables, code blocks, or headers. Spell out or describe "
+    "content that cannot be spoken naturally. Prioritize clarity for a "
+    "listener, not a reader."
+)
+
+# ---------------------------------------------------------------------------
 # Environment hints — execution-environment awareness for the agent.
 # Unlike PLATFORM_HINTS (which describe the messaging channel), these describe
 # the machine/OS the agent's tools actually run on.

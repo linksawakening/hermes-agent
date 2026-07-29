@@ -5531,6 +5531,7 @@ def _background_agent_kwargs(agent, task_id: str) -> dict:
         "platform": "tui",
         "session_db": _get_db(),
         "fallback_model": _agent_fallback_model(agent),
+        "voice_tts": getattr(agent, "voice_tts", False),
     }
 
 
@@ -6020,6 +6021,7 @@ def _make_agent(
         skip_context_files=is_truthy_value(os.environ.get("HERMES_IGNORE_RULES")),
         skip_memory=is_truthy_value(os.environ.get("HERMES_IGNORE_RULES")),
         fallback_model=_load_fallback_model(),
+        voice_tts=_voice_tts_enabled(),
         **_agent_cbs(sid),
     )
 
