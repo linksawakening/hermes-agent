@@ -3873,6 +3873,20 @@ class GatewayRunner(GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, Gatew
         """Return a platform-namespaced key for voice mode state."""
         return f"{platform.value}:{chat_id}"
 
+    def _voice_tts_active(self, source: "SessionSource") -> bool:
+        """Whether TTS voice mode is active for this chat's session.
+
+        Voice mode values: ``"all"`` (TTS on every reply), ``"voice_only"``
+        (TTS on voice-input replies), ``"off"``.  We treat ``"all"`` as
+        voice-TTS for prompt purposes — ``"voice_only"`` only changes
+        delivery, not the writing style, since the user may be typing.
+        """
+        try:
+            voice_key = self._voice_key(source.platform, source.chat_id)
+            return self._voice_mode.get(voice_key, "off") == "all"
+        except Exception:
+            return False
+
     def _load_voice_modes(self) -> Dict[str, str]:
         try:
             data = json.loads(self._VOICE_MODE_PATH.read_text(encoding="utf-8"))
@@ -16394,6 +16408,7 @@ class GatewayRunner(GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, Gatew
                     session_db=getattr(self._session_db, "_db", self._session_db),
                     # Reload from disk — do not reuse the startup snapshot (#60955).
                     fallback_model=self._refresh_fallback_model(),
+                    voice_tts=self._voice_tts_active(source),
                 )
                 try:
                     return agent.run_conversation(
@@ -22356,6 +22371,7 @@ class GatewayRunner(GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, Gatew
                     session_db=getattr(self._session_db, "_db", self._session_db),
                     # Reload from disk — do not reuse the startup snapshot (#60955).
                     fallback_model=self._refresh_fallback_model(),
+                    voice_tts=self._voice_tts_active(source),
                 )
                 if _cache_lock and _cache is not None:
                     with _cache_lock:

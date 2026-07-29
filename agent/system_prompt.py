@@ -43,9 +43,9 @@ from agent.prompt_builder import (
     SKILLS_GUIDANCE,
     STEER_CHANNEL_NOTE,
     TASK_COMPLETION_GUIDANCE,
-    TELEGRAM_RICH_MESSAGES_HINT,
     TOOL_USE_ENFORCEMENT_GUIDANCE,
     TOOL_USE_ENFORCEMENT_MODELS,
+    VOICE_MODE_GUIDANCE,
     drain_truncation_warnings,
 )
 from agent.runtime_cwd import resolve_context_cwd
@@ -463,7 +463,11 @@ def build_system_prompt_parts(agent: Any, system_message: Optional[str] = None) 
     _effective_hint = _resolve_platform_hint(agent, platform_key, _default_hint)
     if platform_key == "tui" and _effective_hint:
         _effective_hint = _tui_embedded_pane_clarifier(_effective_hint)
-    if _effective_hint:
+    # Skip platform hints in voice mode — they encourage markdown constructs
+    # (tables, headers, code blocks) that TTS reads literally.  The voice
+    # guidance block in the volatile tier replaces them with spoken-style
+    # instructions.
+    if _effective_hint and not getattr(agent, "voice_tts", False):
         post_workspace_parts.append(_effective_hint)
 
     # ── Context tier (cwd-dependent, may change between sessions) ─
@@ -499,6 +503,12 @@ def build_system_prompt_parts(agent: Any, system_message: Optional[str] = None) 
 
     # ── Volatile tier (changes per session/turn — never cached) ───
     volatile_parts: List[str] = []
+
+    # Voice-mode guidance — tells the agent to write for a listener, not a
+    # reader.  Lives in the volatile tier so it doesn't break the cached stable
+    # prefix, and so it reflects the current voice state at session build time.
+    if getattr(agent, "voice_tts", False):
+        volatile_parts.append(VOICE_MODE_GUIDANCE)
 
     if agent._memory_store:
         if agent._memory_enabled:

@@ -2957,21 +2957,31 @@ class GatewaySlashCommandsMixin:
 
         adapter = self.adapters.get(platform)
 
+        # Evict the cached agent on voice-mode state changes so the next
+        # message rebuilds the system prompt with/without voice guidance.
+        def _evict_voice_session() -> None:
+            session_key = self._session_key_for_source(event.source)
+            if session_key:
+                self._evict_cached_agent(session_key)
+
         if args in {"on", "enable"}:
             self._voice_mode[voice_key] = "voice_only"
             self._save_voice_modes()
+            _evict_voice_session()
             if adapter:
                 self._set_adapter_auto_tts_enabled(adapter, chat_id, enabled=True)
             return t("gateway.voice.enabled_voice_only")
         elif args in {"off", "disable"}:
             self._voice_mode[voice_key] = "off"
             self._save_voice_modes()
+            _evict_voice_session()
             if adapter:
                 self._set_adapter_auto_tts_disabled(adapter, chat_id, disabled=True)
             return t("gateway.voice.disabled_text")
         elif args == "tts":
             self._voice_mode[voice_key] = "all"
             self._save_voice_modes()
+            _evict_voice_session()
             if adapter:
                 self._set_adapter_auto_tts_enabled(adapter, chat_id, enabled=True)
             return t("gateway.voice.tts_enabled")
@@ -3008,12 +3018,14 @@ class GatewaySlashCommandsMixin:
             if current == "off":
                 self._voice_mode[voice_key] = "voice_only"
                 self._save_voice_modes()
+                _evict_voice_session()
                 if adapter:
                     self._set_adapter_auto_tts_enabled(adapter, chat_id, enabled=True)
                 toggle_line = t("gateway.voice.enabled_short")
             else:
                 self._voice_mode[voice_key] = "off"
                 self._save_voice_modes()
+                _evict_voice_session()
                 if adapter:
                     self._set_adapter_auto_tts_disabled(adapter, chat_id, disabled=True)
                 toggle_line = t("gateway.voice.disabled_short")
